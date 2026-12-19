@@ -23,7 +23,6 @@ class TestAddressParser(unittest.TestCase):
         self.assertEqual(res.landmark, "Near Metro Station")
         self.assertEqual(res.locality, "Andheri West")
         self.assertIn("MG Road", res.street_line)
-        self.assertEqual(res.confidence_score, 100)
 
     def test_caps_double_commas_and_spaced_pin(self):
         raw = "12/B,  LAKSHMI  NAGAR,,  1ST CROSS ST.,  INDIRANAGAR,  BANGALORE,  KA - 560 038"
@@ -116,7 +115,6 @@ class TestAddressParser(unittest.TestCase):
             with self.subTest(val=val):
                 res = clean_address(val)
                 self.assertTrue(res.needs_review)
-                self.assertEqual(res.confidence_score, 0)
 
     def test_excel_errors_and_phone_only(self):
         for val, snippet in [

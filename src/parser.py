@@ -48,8 +48,7 @@ class ParsedAddress:
     country: str = "India"
     status: str = "Needs Review"
     needs_review: bool = True
-    review_reasons: list[str] = field(default_factory=list)
-    confidence_score: int = 0
+    review_reasons: list = field(default_factory=list)
 
     def to_row(self):
         row = asdict(self)
@@ -227,22 +226,6 @@ def format_address(addr):
     return base or tail
 
 
-def score_address(addr):
-    score = 0
-    if addr.street_line:
-        score += 20
-    if addr.locality:
-        score += 10
-    if addr.city:
-        score += 25
-    if addr.state:
-        score += 15
-    if addr.pin_code:
-        score += 30
-    score -= len(addr.review_reasons) * 15
-    return max(0, min(100, score))
-
-
 def clean_address(raw):
     try:
         if raw is None or (isinstance(raw, float) and pd.isna(raw)):
@@ -310,7 +293,6 @@ def clean_address(raw):
         addr.needs_review = bool(issues)
         addr.status = "Needs Review" if addr.needs_review else "Resolved"
         addr.cleaned_address = format_address(addr)
-        addr.confidence_score = score_address(addr)
         return addr
 
     except Exception as exc:
@@ -366,7 +348,6 @@ def clean_dataframe(df, address_column="raw_address"):
         "needs_review_count": needs_review,
         "resolution_rate_pct": round((resolved / total * 100) if total else 0.0, 1),
         "valid_pin_count": int((result_df["pin_code"] != "").sum()) if total else 0,
-        "avg_confidence_score": round(float(result_df["confidence_score"].mean()), 1) if total else 0.0,
         "issue_breakdown": dict(sorted(issue_counts.items(), key=lambda kv: (-kv[1], kv[0]))),
         "state_breakdown": dict(sorted(state_counts.items(), key=lambda kv: (-kv[1], kv[0]))),
     }

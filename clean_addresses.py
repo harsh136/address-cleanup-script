@@ -25,7 +25,6 @@ def print_summary(summary, out_path):
     print(f"  Resolved      : {summary['resolved_count']} ({summary['resolution_rate_pct']:.1f}%)")
     print(f"  Needs review  : {summary['needs_review_count']}")
     print(f"  Valid PINs    : {summary['valid_pin_count']}")
-    print(f"  Avg confidence: {summary['avg_confidence_score']:.1f}%")
 
     issues = summary.get("issue_breakdown", {})
     if issues:
