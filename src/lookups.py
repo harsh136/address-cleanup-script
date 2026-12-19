@@ -1,9 +1,7 @@
-"""Reference lookup tables for Indian address normalization and validation."""
+# Indian state/UT lookup maps, city aliases, and PIN prefix ranges.
+# PIN prefixes follow India Post sorting district allocations (first 2 digits).
 
-from __future__ import annotations
-
-# Canonical Indian states & union territories (lowercase key -> proper name)
-STATES_CANONICAL: dict[str, str] = {
+STATES = {
     "andhra pradesh": "Andhra Pradesh",
     "arunachal pradesh": "Arunachal Pradesh",
     "assam": "Assam",
@@ -32,7 +30,6 @@ STATES_CANONICAL: dict[str, str] = {
     "uttar pradesh": "Uttar Pradesh",
     "uttarakhand": "Uttarakhand",
     "west bengal": "West Bengal",
-    # Union Territories
     "andaman and nicobar islands": "Andaman and Nicobar Islands",
     "chandigarh": "Chandigarh",
     "dadra and nagar haveli and daman and diu": "Dadra and Nagar Haveli and Daman and Diu",
@@ -43,8 +40,7 @@ STATES_CANONICAL: dict[str, str] = {
     "puducherry": "Puducherry",
 }
 
-# Common state abbreviations, legacy names, and frequent typos -> canonical state
-STATE_ALIASES: dict[str, str] = {
+STATE_ALIASES = {
     "ap": "Andhra Pradesh",
     "ar": "Arunachal Pradesh",
     "as": "Assam",
@@ -92,12 +88,10 @@ STATE_ALIASES: dict[str, str] = {
     "bangal": "West Bengal",
 }
 
-# Combined lookup for state matching (longest keys first when scanning text)
-STATE_LOOKUP: dict[str, str] = {**STATES_CANONICAL, **STATE_ALIASES}
+STATE_MAP = {**STATES, **STATE_ALIASES}
 
-# Major city aliases / legacy names / abbreviations -> (canonical city, canonical state)
-CITY_DIRECTORY: dict[str, tuple[str, str]] = {
-    # Maharashtra
+# alias -> (canonical city, state)
+CITIES = {
     "mumbai": ("Mumbai", "Maharashtra"),
     "bombay": ("Mumbai", "Maharashtra"),
     "navi mumbai": ("Navi Mumbai", "Maharashtra"),
@@ -107,7 +101,6 @@ CITY_DIRECTORY: dict[str, tuple[str, str]] = {
     "nagpur": ("Nagpur", "Maharashtra"),
     "nashik": ("Nashik", "Maharashtra"),
     "aurangabad": ("Aurangabad", "Maharashtra"),
-    # Karnataka
     "bengaluru": ("Bengaluru", "Karnataka"),
     "bangalore": ("Bengaluru", "Karnataka"),
     "blr": ("Bengaluru", "Karnataka"),
@@ -117,7 +110,6 @@ CITY_DIRECTORY: dict[str, tuple[str, str]] = {
     "mangalore": ("Mangaluru", "Karnataka"),
     "hubballi": ("Hubballi", "Karnataka"),
     "hubli": ("Hubballi", "Karnataka"),
-    # Delhi NCR
     "new delhi": ("New Delhi", "Delhi"),
     "delhi": ("Delhi", "Delhi"),
     "gurugram": ("Gurugram", "Haryana"),
@@ -126,63 +118,53 @@ CITY_DIRECTORY: dict[str, tuple[str, str]] = {
     "noida": ("Noida", "Uttar Pradesh"),
     "greater noida": ("Greater Noida", "Uttar Pradesh"),
     "ghaziabad": ("Ghaziabad", "Uttar Pradesh"),
-    # Tamil Nadu
     "chennai": ("Chennai", "Tamil Nadu"),
     "madras": ("Chennai", "Tamil Nadu"),
     "coimbatore": ("Coimbatore", "Tamil Nadu"),
     "madurai": ("Madurai", "Tamil Nadu"),
     "tiruchirappalli": ("Tiruchirappalli", "Tamil Nadu"),
     "trichy": ("Tiruchirappalli", "Tamil Nadu"),
-    # Telangana / Andhra Pradesh
     "hyderabad": ("Hyderabad", "Telangana"),
     "secunderabad": ("Secunderabad", "Telangana"),
     "visakhapatnam": ("Visakhapatnam", "Andhra Pradesh"),
     "vizag": ("Visakhapatnam", "Andhra Pradesh"),
     "vijayawada": ("Vijayawada", "Andhra Pradesh"),
-    # Gujarat
     "ahmedabad": ("Ahmedabad", "Gujarat"),
     "surat": ("Surat", "Gujarat"),
     "vadodara": ("Vadodara", "Gujarat"),
     "baroda": ("Vadodara", "Gujarat"),
     "rajkot": ("Rajkot", "Gujarat"),
     "gandhinagar": ("Gandhinagar", "Gujarat"),
-    # West Bengal
     "kolkata": ("Kolkata", "West Bengal"),
     "calcutta": ("Kolkata", "West Bengal"),
     "cal": ("Kolkata", "West Bengal"),
     "howrah": ("Howrah", "West Bengal"),
     "siliguri": ("Siliguri", "West Bengal"),
-    # Kerala
     "kochi": ("Kochi", "Kerala"),
     "cochin": ("Kochi", "Kerala"),
     "thiruvananthapuram": ("Thiruvananthapuram", "Kerala"),
     "trivandrum": ("Thiruvananthapuram", "Kerala"),
     "kozhikode": ("Kozhikode", "Kerala"),
     "calicut": ("Kozhikode", "Kerala"),
-    # Rajasthan
     "jaipur": ("Jaipur", "Rajasthan"),
     "jodhpur": ("Jodhpur", "Rajasthan"),
     "udaipur": ("Udaipur", "Rajasthan"),
     "kota": ("Kota", "Rajasthan"),
-    # Uttar Pradesh
     "lucknow": ("Lucknow", "Uttar Pradesh"),
     "kanpur": ("Kanpur", "Uttar Pradesh"),
     "agra": ("Agra", "Uttar Pradesh"),
     "varanasi": ("Varanasi", "Uttar Pradesh"),
     "prayagraj": ("Prayagraj", "Uttar Pradesh"),
     "allahabad": ("Prayagraj", "Uttar Pradesh"),
-    # Madhya Pradesh
     "indore": ("Indore", "Madhya Pradesh"),
     "bhopal": ("Bhopal", "Madhya Pradesh"),
     "gwalior": ("Gwalior", "Madhya Pradesh"),
     "jabalpur": ("Jabalpur", "Madhya Pradesh"),
-    # Punjab / Chandigarh / Uttarakhand
     "chandigarh": ("Chandigarh", "Chandigarh"),
     "ludhiana": ("Ludhiana", "Punjab"),
     "amritsar": ("Amritsar", "Punjab"),
     "dehradun": ("Dehradun", "Uttarakhand"),
     "haridwar": ("Haridwar", "Uttarakhand"),
-    # Bihar / Jharkhand / Odisha / Assam / Goa
     "patna": ("Patna", "Bihar"),
     "ranchi": ("Ranchi", "Jharkhand"),
     "jamshedpur": ("Jamshedpur", "Jharkhand"),
@@ -193,9 +175,7 @@ CITY_DIRECTORY: dict[str, tuple[str, str]] = {
     "margao": ("Margao", "Goa"),
 }
 
-# Indian Postal Index Number (PIN) 2-digit prefix -> expected state/UT(s)
-# Source: India Post sorting district prefix allocation.
-PIN_PREFIX_STATES: dict[str, set[str]] = {
+PIN_PREFIX_MAP = {
     "11": {"Delhi"},
     "12": {"Haryana"},
     "13": {"Haryana", "Chandigarh"},
@@ -274,8 +254,7 @@ PIN_PREFIX_STATES: dict[str, set[str]] = {
     "85": {"Bihar"},
 }
 
-# Common street/building abbreviations to normalize (case-insensitive match, consumes trailing dot)
-ABBREVIATION_EXPANSIONS: list[tuple[str, str]] = [
+ABBREVIATIONS = [
     (r"\bapts\.?(?=\s|,|;|-|$)", "Apartments"),
     (r"\bapt\.?(?=\s|,|;|-|$)", "Apt"),
     (r"\bbldg\.?(?=\s|,|;|-|$)", "Building"),
@@ -291,28 +270,12 @@ ABBREVIATION_EXPANSIONS: list[tuple[str, str]] = [
     (r"\bsoc\.?(?=\s|,|;|-|$)", "Society"),
 ]
 
-# Short uppercase acronyms/tokens to preserve after title-casing
-UPPERCASE_TOKENS: set[str] = {
-    "MG",
-    "SG",
-    "FC",
-    "JP",
-    "DLF",
-    "SCO",
-    "MIDC",
-    "HSR",
-    "BTM",
-    "IT",
-    "PO",
-    "NH",
-    "SH",
-    "II",
-    "III",
-    "IV",
+KEEP_UPPER = {
+    "MG", "SG", "FC", "JP", "DLF", "SCO", "MIDC",
+    "HSR", "BTM", "IT", "PO", "NH", "SH", "II", "III", "IV",
 }
 
-# Known non-address / placeholder values
-PLACEHOLDER_PATTERNS: tuple[str, ...] = (
+PLACEHOLDERS = (
     r"^tbd\b",
     r"^n/?a$",
     r"^none$",
@@ -322,9 +285,4 @@ PLACEHOLDER_PATTERNS: tuple[str, ...] = (
     r"^not provided",
     r"^pending",
     r"^[-_.?]+$",
-)
-
-# Landmark intro keywords
-LANDMARK_PREFIX_RE = (
-    r"\b(?:near|opposite|opp\.?|behind|beside|next\s+to|adjacent\s+to)\s+[^,;]+"
 )
