@@ -1,3 +1,5 @@
+import re
+
 # Indian state/UT lookup maps, city aliases, and PIN prefix ranges.
 # PIN prefixes follow India Post sorting district allocations (first 2 digits).
 
@@ -238,6 +240,7 @@ PIN_PREFIX_MAP = {
     "76": {"Odisha"},
     "77": {"Odisha"},
     "78": {"Assam"},
+    # TODO: prefix 79 covers 7 NE states, so swaps between them won't get flagged
     "79": {
         "Arunachal Pradesh",
         "Manipur",
@@ -262,6 +265,7 @@ ABBREVIATIONS = [
     (r"\bnr\.?(?=\s|,|;|-|$)", "Near"),
     (r"\bflr\.?(?=\s|,|;|-|$)", "Floor"),
     (r"\brd\.?(?=\s|,|;|-|$)", "Road"),
+    # TODO: "St." also matches "St. Mary Road" and turns it into "Street Mary Road"
     (r"\bst\.?(?=\s|,|;|-|$)", "Street"),
     (r"\bave\.?(?=\s|,|;|-|$)", "Avenue"),
     (r"\bln\.?(?=\s|,|;|-|$)", "Lane"),
@@ -281,8 +285,13 @@ PLACEHOLDERS = (
     r"^none$",
     r"^null$",
     r"^unknown$",
-    r"^same as above",
+    r"^same as (?:above|billing)",
+    r"^call before delivery",
     r"^not provided",
     r"^pending",
     r"^[-_.?]+$",
 )
+
+EXCEL_ERRORS = re.compile(r"^#(?:REF|N/A|VALUE|NAME\?|DIV/0|NUM|NULL)!?$", re.IGNORECASE)
+PHONE_ONLY = re.compile(r"^(?:\+?91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5}$")
+SCI_NUMBER = re.compile(r"^\d+(?:\.\d+)?[eE][+\-]?\d+$")

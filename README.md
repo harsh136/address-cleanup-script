@@ -1,49 +1,40 @@
-# Address Cleanup Script
+# address-cleanup-script
 
-Python script using `pandas` and `openpyxl` to clean messy Indian addresses from a CSV or Excel file. It fixes casing and spacing, expands common abbreviations, splits addresses into separate columns, validates 6-digit PIN codes, flags anything that looks broken or incomplete, and saves the result to a formatted Excel file with a summary sheet.
+Small Python tool I put together using `pandas` and `openpyxl` to clean up messy Indian address spreadsheets. You feed it a CSV or Excel file with ugly address strings, and it gives back a formatted workbook with separate columns, standardized 6-digit PIN codes, a review flag on anything sketchy, and a summary tab.
 
-## What it does
+## What it handles
 
-- Fixes casing, extra spaces, repeated commas, and abbreviations (`Rd`, `St`, `Apts`, `Opp.`, `Bldg`, etc.) while keeping acronyms (`MG`, `SG`, `DLF`, `MIDC`), unit codes (`12/B`, `B-204`), and ordinals (`1st`, `3rd`).
-- Splits each address into `Street / Building`, `Landmark`, `Locality`, `City`, `State`, `PIN Code`, and `Country`.
-- Normalizes state abbreviations (`MH`, `KA`, `DL`, `TN`, etc.), common typos like `Maharastra`, and older/short city names (`Bombay`, `Bangalore`, `Blr`, `Gurgaon`, `Madras`, `Cal`).
-- Extracts 6-digit PIN codes from messy formats (`560 038`, `380-015`, `PIN: 411004`), flags missing or invalid PINs, and checks the first 2 digits against the state prefix map.
-- Catches blank rows, `NaN`, placeholders (`TBD / same as above`), and unexpected row errors without stopping the run.
-- Writes 3 sheets to Excel:
-  - `Summary`: total rows, resolved count, needs review count, valid PINs, average confidence, flagged reasons, and state breakdown.
-  - `Cleaned Addresses`: full output with filters, frozen header, and highlighted review rows.
-  - `Needs Review`: filtered list of only the rows that need a manual check.
+- Fixes casing, double commas, stray spaces, and common abbreviations (`Rd`, `Apts`, `Opp.`, `Bldg`, `Flr`). Leaves acronyms like `MG`, `DLF`, `MIDC`, unit numbers like `B-204` or `12/B`, and ordinals like `1st` alone.
+- Splits rows into Street/Building, Landmark, Locality, City, State, PIN Code, and Country.
+- Maps state codes (`MH`, `KA`, `DL`, `TN`, etc.), frequent misspellings like `Maharastra`, and old/short city names (`Bombay`, `Bangalore`, `Blr`, `Gurgaon`, `Madras`, `Cal`).
+- Pulls 6-digit PIN codes out of formats like `560 038`, `380-015`, or `PIN: 411004`, flags bad lengths or missing PINs, and checks the first 2 digits against the state prefix.
+- Flags garbage rows instead of crashing: blanks, `#REF!`, `#N/A`, scientific notation (`1.23E+10`), phone numbers accidentally pasted in the address column, and placeholders like `same as billing address` or `Call before delivery`.
+- Exports 3 Excel tabs: `Summary` (counts, issue breakdown, state totals), `Cleaned Addresses`, and `Needs Review` (filtered queue for manual fixes).
 
-## Setup
+## Setup and usage
 
 ```bash
 python -m venv .venv
-# Windows
-.venv\Scripts\Activate.ps1
-# macOS / Linux
-# source .venv/bin/activate
-
+.venv\Scripts\Activate.ps1   # Windows PowerShell (source .venv/bin/activate on macOS/Linux)
 pip install -r requirements.txt
 ```
 
-## Usage
-
-Run on the sample file (`data/messy_addresses.csv`):
+Run on the included sample file (`data/messy_addresses.csv`):
 
 ```bash
 python clean_addresses.py
 ```
 
-Run on your own CSV or Excel file:
+Or pass your own file and address column:
 
 ```bash
-python clean_addresses.py -i path/to/file.csv -o output/report.xlsx -c your_address_column
+python clean_addresses.py -i path/to/file.csv -o output/report.xlsx -c address
 ```
 
 Flags:
-- `-i`, `--input`: input `.csv` or `.xlsx` file (default: `data/messy_addresses.csv`)
-- `-o`, `--output`: output Excel file (default: `output/cleaned_addresses.xlsx`)
-- `-c`, `--column`: column containing the raw address (default: `raw_address`)
+- `-i`, `--input` (default `data/messy_addresses.csv`)
+- `-o`, `--output` (default `output/cleaned_addresses.xlsx`)
+- `-c`, `--column` (default `raw_address`)
 
 Run tests:
 
@@ -51,17 +42,25 @@ Run tests:
 python -m unittest discover -s tests -v
 ```
 
-## Sample output
+## Example rows
 
-| Raw | Cleaned | Status | Review Reasons |
+| Raw | Cleaned | Status | Why flagged |
 | --- | --- | --- | --- |
 | `12/B,  LAKSHMI  NAGAR,,  1ST CROSS ST.,  INDIRANAGAR,  BANGALORE,  KA - 560 038` | `12/B, Lakshmi Nagar, 1st Cross Street, Indiranagar, Bengaluru, Karnataka 560038` | Resolved | |
 | `b-204 shivam residency opp. city mall sg highway ahmedabad gujarat 380-015` | `B-204 Shivam Residency Opposite City Mall SG Highway, Ahmedabad, Gujarat 380015` | Resolved | |
-| `45, Linking Rd, Bandra (W), Mumbai, Maharashtra, 40005` | `45, Linking Road, Bandra (W), Mumbai, Maharashtra` | Needs Review | `Invalid PIN code length '40005' (5 digits, expected 6)` |
+| `#REF!` | | Needs Review | `Excel error value (#REF!)` |
+| `+91 98201 12345` | | Needs Review | `Phone number instead of address` |
 | `210, MG Road, Mumbai, KA 400001` | `210, MG Road, Mumbai, Karnataka 400001` | Needs Review | `PIN/State mismatch: PIN 400001 maps to Goa/Maharashtra, found Karnataka` |
 
-Running on `data/messy_addresses.csv` (48 rows) resolves 39 cleanly (81.2%) and flags 9 for review.
+On the sample 64-row CSV, it resolves 47 rows and flags 17 for review.
 
-## Limitations
+## Known rough edges
 
-This uses regex rules and a static lookup table in `src/lookups.py` rather than a full geocoding API or India Post PIN database. Smaller towns or unlisted localities are flagged for review instead of guessed, and PIN validation checks only the 2-digit sorting prefix.
+- `St.` expands to `Street` everywhere right now, which breaks names like `St. Mary Road`. Needs a context check.
+- Lookups live in `src/lookups.py` rather than a full India Post PIN database, so smaller towns not in the list get flagged for review instead of guessed.
+- PIN prefix `79` covers 7 North-East states, so swaps between them won't be caught.
+- Duplicate orders/addresses aren't deduplicated yet (you'll see repeated rows in the sample data left as-is).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

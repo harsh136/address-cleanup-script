@@ -112,11 +112,24 @@ class TestAddressParser(unittest.TestCase):
         self.assertTrue(any("PIN/State mismatch" in r for r in res.review_reasons))
 
     def test_blank_and_placeholder_values(self):
-        for val in ["", "   ", None, float("nan"), "TBD / same as above"]:
+        for val in ["", "   ", None, float("nan"), "TBD / same as above", "same as billing address"]:
             with self.subTest(val=val):
                 res = clean_address(val)
                 self.assertTrue(res.needs_review)
                 self.assertEqual(res.confidence_score, 0)
+
+    def test_excel_errors_and_phone_only(self):
+        for val, snippet in [
+            ("#REF!", "Excel error"),
+            ("#N/A", "Excel error"),
+            ("1.23E+10", "scientific notation"),
+            ("+91 98201 12345", "Phone number"),
+            ("9876543210", "Phone number"),
+        ]:
+            with self.subTest(val=val):
+                res = clean_address(val)
+                self.assertTrue(res.needs_review)
+                self.assertTrue(any(snippet in r for r in res.review_reasons))
 
     def test_dataframe_and_excel_export(self):
         df = pd.DataFrame(

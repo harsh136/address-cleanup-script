@@ -3,7 +3,17 @@ from dataclasses import asdict, dataclass, field
 
 import pandas as pd
 
-from .lookups import ABBREVIATIONS, CITIES, KEEP_UPPER, PIN_PREFIX_MAP, PLACEHOLDERS, STATE_MAP
+from .lookups import (
+    ABBREVIATIONS,
+    CITIES,
+    EXCEL_ERRORS,
+    KEEP_UPPER,
+    PHONE_ONLY,
+    PIN_PREFIX_MAP,
+    PLACEHOLDERS,
+    SCI_NUMBER,
+    STATE_MAP,
+)
 
 LABELED_PIN_RE = re.compile(
     r"(?:pin(?:\s*code)?|postal(?:\s*code)?)\s*[:\-]?\s*(\d{3}[\s\-]?\d{3})(?!\d)",
@@ -242,6 +252,12 @@ def clean_address(raw):
         text = raw_str.strip()
         if not text:
             return ParsedAddress(raw_address=raw_str, review_reasons=["Empty or whitespace-only address"])
+        if EXCEL_ERRORS.match(text):
+            return ParsedAddress(raw_address=raw_str, review_reasons=[f"Excel error value ({text})"])
+        if SCI_NUMBER.match(text):
+            return ParsedAddress(raw_address=raw_str, review_reasons=["Numeric/scientific notation instead of address"])
+        if PHONE_ONLY.match(text):
+            return ParsedAddress(raw_address=raw_str, review_reasons=["Phone number instead of address"])
         if PLACEHOLDER_RE.search(text):
             return ParsedAddress(raw_address=raw_str, review_reasons=["Placeholder text"])
 
@@ -310,6 +326,7 @@ def _bucket_reason(reason):
         "Invalid PIN code",
         "PIN/State mismatch",
         "City/State mismatch",
+        "Excel error value",
         "Parse error",
     ):
         if reason.startswith(prefix):
@@ -324,6 +341,7 @@ def clean_dataframe(df, address_column="raw_address"):
 
     parsed = pd.DataFrame([clean_address(v).to_row() for v in df[address_column]])
     other_cols = [c for c in df.columns if c != address_column]
+    # TODO: duplicate order/address rows aren't deduplicated yet
     result_df = pd.concat([df[other_cols].reset_index(drop=True), parsed], axis=1)
 
     total = len(result_df)
